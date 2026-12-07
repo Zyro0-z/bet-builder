@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bet Builder</title>
+  <meta name="theme-color" content="#0e1116">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bet Builder">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+
+    <!-- ANALIZAR -->
+    <section class="screen active" id="screen-analizar" aria-label="Analizar">
+      <h1>Analizar</h1>
+      <label class="field">
+        <span>Partido o jornada</span>
+        <input id="partido" type="text" placeholder="Real Madrid vs Girona · jornada 16 LaLiga"
+               autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+      </label>
+      <div class="btn-row">
+        <button id="btn-copiar" class="btn primary" type="button">Copiar prompt</button>
+        <a id="btn-claude" class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Abrir Claude</a>
+      </div>
+      <p id="copy-status" class="status" role="status" aria-live="polite"></p>
+      <p class="notice">Activa la búsqueda web en Claude. Lanza el análisis 60-75 min antes del partido, cuando salen las alineaciones.</p>
+    </section>
+
+    <!-- BANCA -->
+    <section class="screen" id="screen-banca" aria-label="Banca">
+      <h1>Banca</h1>
+
+      <div class="card hero">
+        <div class="hero-label">Saldo actual</div>
+        <div class="hero-value" id="stat-saldo">0,00 €</div>
+        <div class="hero-sub">Máx. sugerido por partido (15 %): <strong id="stat-max">0,00 €</strong></div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><div class="stat-label">Beneficio</div><div class="stat-value" id="stat-profit">0,00 €</div></div>
+        <div class="card stat"><div class="stat-label">ROI</div><div class="stat-value" id="stat-roi">—</div></div>
+        <div class="card stat"><div class="stat-label">Acierto A</div><div class="stat-value" id="stat-a">0/0</div></div>
+        <div class="card stat"><div class="stat-label">Acierto B</div><div class="stat-value" id="stat-b">0/0</div></div>
+      </div>
+
+      <label class="field">
+        <span>Banca inicial (€)</span>
+        <input id="banca-inicial" type="number" inputmode="decimal" step="0.01" min="0">
+      </label>
+
+      <div class="section-head">
+        <h2>Apuestas</h2>
+        <button id="btn-add" class="btn small primary" type="button">+ Nueva</button>
+      </div>
+      <ul id="bet-list" class="bet-list"></ul>
+      <p id="bet-empty" class="empty">Aún no hay apuestas registradas.</p>
+
+      <div class="btn-row">
+        <button id="btn-export" class="btn" type="button">Exportar JSON</button>
+        <button id="btn-import" class="btn" type="button">Importar JSON</button>
+      </div>
+      <input id="file-import" type="file" accept="application/json,.json" hidden>
+      <p id="io-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- PLANTILLA -->
+    <section class="screen" id="screen-plantilla" aria-label="Plantilla">
+      <h1>Plantilla</h1>
+      <p class="hint">Variables: <code>{PARTIDO}</code> <code>{FECHA_HORA}</code> <code>{BANCA_ACTUAL}</code></p>
+      <textarea id="plantilla" spellcheck="false" aria-label="Plantilla del prompt"></textarea>
+      <div class="btn-row">
+        <button id="btn-restaurar" class="btn" type="button">Restaurar por defecto</button>
+      </div>
+      <p id="tpl-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <!-- Hoja de edición de apuesta -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <form id="bet-form" class="sheet-panel" novalidate>
+      <div class="sheet-head">
+        <h2 id="sheet-title">Nueva apuesta</h2>
+        <button type="button" class="btn small" data-close>Cerrar</button>
+      </div>
+      <div class="sheet-body">
+        <label class="field"><span>Fecha</span><input name="fecha" type="date" required></label>
+        <label class="field"><span>Partido</span><input name="partido" type="text" required autocomplete="off"></label>
+        <div class="field">
+          <span>Opción</span>
+          <div class="seg" role="radiogroup" aria-label="Opción">
+            <label><input type="radio" name="opcion" value="A" checked><span>A conservadora</span></label>
+            <label><input type="radio" name="opcion" value="B"><span>B bomba</span></label>
+          </div>
+        </div>
+        <label class="field"><span>Selecciones</span><textarea name="selecciones" rows="3"></textarea></label>
+        <div class="grid2">
+          <label class="field"><span>Cuota real Bet365</span><input name="cuota" type="number" inputmode="decimal" step="0.01" min="1.01" required></label>
+          <label class="field"><span>Importe (€)</span><input name="importe" type="number" inputmode="decimal" step="0.01" min="0.01" required></label>
+        </div>
+        <label class="field">
+          <span>Estado</span>
+          <select name="estado">
+            <option value="pendiente">Pendiente</option>
+            <option value="ganada">Ganada</option>
+            <option value="perdida">Perdida</option>
+            <option value="nula">Nula</option>
+          </select>
+        </label>
+        <p id="form-error" class="error" role="alert"></p>
+      </div>
+      <div class="sheet-foot">
+        <button type="submit" class="btn primary block">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <nav class="tabbar" aria-label="Navegación principal">
+    <button class="tab active" data-screen="analizar" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+      <span>Analizar</span>
+    </button>
+    <button class="tab" data-screen="banca" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>
+      <span>Banca</span>
+    </button>
+    <button class="tab" data-screen="plantilla" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg>
+      <span>Plantilla</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
