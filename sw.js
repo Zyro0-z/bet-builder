@@ -1,5 +1,5 @@
 // Service worker: cache-first para el shell estático. Sube CACHE al cambiar archivos.
-const CACHE = 'bet-builder-v1';
+const CACHE = 'bet-builder-v2';
 const ASSETS = [
   './',
   './index.html',
